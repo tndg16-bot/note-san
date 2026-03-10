@@ -9,7 +9,18 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^3.0.58",
+    "@ai-sdk/openai": "^3.0.41",
+    "@ai-sdk/react": "^3.0.118",
+    "@ai-sdk/xai": "^3.0.67",
+    "@prisma/adapter-better-sqlite3": "^7.4.2",
+    "@prisma/client": "^7.4.2",
+    "@types/better-sqlite3": "^7.6.13",
+    "ai": "^6.0.116",
+    "better-sqlite3": "^12.6.2",
+    "marked": "^17.0.4",
     "next": "16.1.6",
+    "prisma": "^7.4.2",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },

@@ -1,0 +1,35 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Article {
+  id           Int           @id @default(autoincrement())
+  title        String        @default("")
+  body         String        @default("")
+  status       String        @default("draft")
+  noteUrl      String?
+  noteKey      String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  chatMessages ChatHistory[]
+}
+
+model ChatHistory {
+  id        Int      @id @default(autoincrement())
+  articleId Int
+  role      String
+  content   String
+  createdAt DateTime @default(now())
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+}
+
+model ServerSettings {
+  id           Int    @id @default(1)
+  noteEmail    String @default("")
+  notePassword String @default("")
+}
