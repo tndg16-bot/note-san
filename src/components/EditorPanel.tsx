@@ -111,27 +111,55 @@ export default function EditorPanel({
       </div>
 
       {/* Title */}
-      <input
-        type="text"
-        placeholder="タイトルを入力"
-        value={title}
-        onChange={(e) => {
-          onTitleChange(e.target.value);
-          debouncedSave();
-        }}
-        className="border-b px-5 py-4 text-2xl font-bold outline-none placeholder:text-gray-300 focus:border-b-green-500"
-      />
+      <div className="flex items-center border-b">
+        <input
+          type="text"
+          placeholder="タイトルを入力"
+          value={title}
+          onChange={(e) => {
+            onTitleChange(e.target.value);
+            debouncedSave();
+          }}
+          className="flex-1 px-5 py-4 text-2xl font-bold outline-none placeholder:text-gray-300 focus:border-b-green-500"
+        />
+        {title && (
+          <button
+            onClick={() => {
+              navigator.clipboard.writeText(title);
+              showToast("タイトルをコピーしました", "success");
+            }}
+            className="shrink-0 mr-3 rounded px-2 py-1 text-sm text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+            title="タイトルをコピー"
+          >
+            コピー
+          </button>
+        )}
+      </div>
 
       {/* Body */}
-      <textarea
-        placeholder="本文を入力（Markdown対応）&#10;&#10;チャットでAIに記事を書いてもらうこともできます →"
-        value={body}
-        onChange={(e) => {
-          onBodyChange(e.target.value);
-          debouncedSave();
-        }}
-        className="flex-1 resize-none px-5 py-4 text-lg leading-relaxed outline-none placeholder:text-gray-300"
-      />
+      <div className="relative flex-1 flex flex-col">
+        <textarea
+          placeholder="本文を入力（Markdown対応）&#10;&#10;チャットでAIに記事を書いてもらうこともできます →"
+          value={body}
+          onChange={(e) => {
+            onBodyChange(e.target.value);
+            debouncedSave();
+          }}
+          className="flex-1 resize-none px-5 py-4 text-lg leading-relaxed outline-none placeholder:text-gray-300"
+        />
+        {body && (
+          <button
+            onClick={() => {
+              navigator.clipboard.writeText(body);
+              showToast("本文をコピーしました", "success");
+            }}
+            className="absolute top-3 right-3 rounded px-2 py-1 text-sm text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+            title="本文をコピー"
+          >
+            コピー
+          </button>
+        )}
+      </div>
     </div>
   );
 }
