@@ -9,8 +9,8 @@ const notoSansJP = Noto_Sans_JP({
 });
 
 export const metadata: Metadata = {
-  title: "ノートさん - AIで簡単記事作成",
-  description: "AIチャットで簡単にnote.comの記事を作成・投稿できるアプリ",
+  title: "ノートさん（個人版） - AIで簡単記事作成",
+  description: "AIチャットで簡単にMarkdown記事を作成できる個人用アプリ",
 };
 
 export default function RootLayout({

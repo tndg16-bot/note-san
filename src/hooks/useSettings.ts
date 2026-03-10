@@ -3,12 +3,11 @@
 import { useState, useEffect, useCallback } from "react";
 import type { LLMSettings } from "@/types";
 
-const LLM_SETTINGS_KEY = "note-san-llm-settings";
+const LLM_SETTINGS_KEY = "note-san-llm-settings-v2";
 
 const DEFAULT_LLM: LLMSettings = {
   provider: "anthropic",
   model: "claude-sonnet-4-20250514",
-  apiKey: "",
 };
 
 export function useSettings() {
@@ -19,7 +18,12 @@ export function useSettings() {
     try {
       const stored = localStorage.getItem(LLM_SETTINGS_KEY);
       if (stored) {
-        setLLMSettingsState(JSON.parse(stored));
+        const parsed = JSON.parse(stored);
+        // apiKeyが含まれていても無視する（個人版では.env.localで管理）
+        setLLMSettingsState({
+          provider: parsed.provider || DEFAULT_LLM.provider,
+          model: parsed.model || DEFAULT_LLM.model,
+        });
       }
     } catch {
       // ignore

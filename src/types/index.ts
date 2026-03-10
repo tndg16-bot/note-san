@@ -20,12 +20,6 @@ export interface ChatMessage {
 export interface LLMSettings {
   provider: "anthropic" | "openai" | "xai";
   model: string;
-  apiKey: string;
-}
-
-export interface NoteComSettings {
-  noteEmail: string;
-  notePassword: string;
 }
 
 export const LLM_MODELS: Record<string, { label: string; models: { id: string; label: string }[] }> = {

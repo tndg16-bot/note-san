@@ -49,10 +49,9 @@ export default function ChatPanel({
           articleId,
           provider: llmSettings.provider,
           model: llmSettings.model,
-          apiKey: llmSettings.apiKey,
         },
       }),
-    [articleId, llmSettings.provider, llmSettings.model, llmSettings.apiKey]
+    [articleId, llmSettings.provider, llmSettings.model]
   );
 
   const { messages, sendMessage, status, error } = useChat({
@@ -104,17 +103,10 @@ export default function ChatPanel({
     );
   }
 
-  const isConfigured = llmSettings.apiKey.length > 0;
-
   return (
     <div className="flex h-full flex-col">
       <div className="border-b px-4 py-3">
         <h2 className="text-lg font-bold">AIチャット</h2>
-        {!isConfigured && (
-          <p className="mt-1 text-sm text-orange-600">
-            ⚠ 設定画面でAPIキーを入力してください
-          </p>
-        )}
       </div>
 
       {/* Messages */}
@@ -176,12 +168,12 @@ export default function ChatPanel({
             placeholder="メッセージを入力..."
             rows={2}
             className="flex-1 resize-none rounded-xl border border-gray-300 px-4 py-3 text-base outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500"
-            disabled={!isConfigured || isLoading}
+            disabled={isLoading}
           />
           <Button
             type="button"
             size="lg"
-            disabled={!isConfigured || isLoading || !input.trim()}
+            disabled={isLoading || !input.trim()}
             className="self-end"
             onClick={handleSend}
           >

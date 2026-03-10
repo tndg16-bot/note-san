@@ -4,11 +4,16 @@ import { SYSTEM_PROMPT } from "@/lib/llm/system-prompt";
 import { prisma } from "@/lib/db";
 
 export async function POST(req: Request) {
-  const { messages, articleId, provider, model, apiKey } = await req.json();
+  const { messages, articleId, provider: reqProvider, model: reqModel } = await req.json();
+
+  // APIキーは.env.localから読み取る（個人版）
+  const provider = reqProvider || process.env.LLM_PROVIDER;
+  const model = reqModel || process.env.LLM_MODEL;
+  const apiKey = process.env.LLM_API_KEY;
 
   if (!provider || !model || !apiKey) {
     return new Response(
-      JSON.stringify({ error: "LLM設定が未入力です。設定画面でAPIキーを入力してください。" }),
+      JSON.stringify({ error: "LLM設定が未入力です。.env.localにLLM_PROVIDER、LLM_MODEL、LLM_API_KEYを設定してください。" }),
       { status: 400, headers: { "Content-Type": "application/json" } }
     );
   }

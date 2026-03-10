@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import HistoryPanel from "@/components/HistoryPanel";
 import EditorPanel from "@/components/EditorPanel";
 import ChatPanel from "@/components/ChatPanel";
+import TerminalPanel from "@/components/TerminalPanel";
 import SettingsModal from "@/components/SettingsModal";
 import { ToastContainer, showToast } from "@/components/ui/Toast";
 import Button from "@/components/ui/Button";
@@ -11,7 +12,7 @@ import { useArticles } from "@/hooks/useArticles";
 import { useSettings } from "@/hooks/useSettings";
 import type { Article } from "@/types";
 
-type Tab = "history" | "editor" | "chat";
+type Tab = "history" | "editor" | "chat" | "terminal";
 
 export default function Home() {
   const { articles, fetchArticles, createArticle, updateArticle, deleteArticle } =
@@ -21,14 +22,11 @@ export default function Home() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [status, setStatus] = useState("draft");
-  const [noteUrl, setNoteUrl] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<
     { role: "user" | "assistant"; content: string }[]
   >([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>("editor");
-  const [publishing, setPublishing] = useState(false);
 
   // Load articles on mount
   useEffect(() => {
@@ -43,8 +41,6 @@ export default function Home() {
       setSelectedId(article.id);
       setTitle(article.title);
       setBody(article.body);
-      setStatus(article.status);
-      setNoteUrl(article.noteUrl);
       setChatMessages(
         (article.chatMessages ?? []).map(
           (m: { role: string; content: string }) => ({
@@ -63,8 +59,6 @@ export default function Home() {
     setSelectedId(article.id);
     setTitle("");
     setBody("");
-    setStatus("draft");
-    setNoteUrl(null);
     setChatMessages([]);
     setActiveTab("chat");
   };
@@ -80,8 +74,6 @@ export default function Home() {
       setSelectedId(null);
       setTitle("");
       setBody("");
-      setStatus("draft");
-      setNoteUrl(null);
       setChatMessages([]);
     }
   };
@@ -101,34 +93,12 @@ export default function Home() {
     [selectedId, updateArticle]
   );
 
-  const handlePublish = async () => {
-    if (!selectedId) return;
-    if (!confirm("この記事をnote.comに公開しますか？")) return;
-
-    // Save first
-    await handleSave();
-
-    setPublishing(true);
-    try {
-      const res = await fetch("/api/note-com/publish", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ articleId: selectedId }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || "投稿に失敗しました", "error");
-        return;
-      }
-      setStatus("posted");
-      setNoteUrl(data.noteUrl);
-      showToast("note.comに投稿しました！", "success");
-      fetchArticles();
-    } catch {
-      showToast("投稿中にエラーが発生しました", "error");
-    } finally {
-      setPublishing(false);
-    }
+  const handleCopy = () => {
+    const content = `# ${title}\n\n${body}`;
+    navigator.clipboard.writeText(content).then(
+      () => showToast("クリップボードにコピーしました", "success"),
+      () => showToast("コピーに失敗しました", "error")
+    );
   };
 
   const handleDownload = () => {
@@ -155,11 +125,8 @@ export default function Home() {
     <div className="flex h-screen flex-col">
       {/* Header */}
       <header className="flex items-center justify-between border-b bg-white px-4 py-2 shadow-sm">
-        <h1 className="text-xl font-bold text-green-700">📝 ノートさん</h1>
+        <h1 className="text-xl font-bold text-green-700">📝 ノートさん（個人版）</h1>
         <div className="flex items-center gap-2">
-          {publishing && (
-            <span className="text-sm text-orange-600">投稿中...</span>
-          )}
           <Button
             variant="ghost"
             size="sm"
@@ -177,6 +144,7 @@ export default function Home() {
             ["history", "履歴"],
             ["editor", "記事"],
             ["chat", "チャット"],
+            ["terminal", "ターミナル"],
           ] as const
         ).map(([tab, label]) => (
           <button
@@ -195,7 +163,7 @@ export default function Home() {
 
       {/* Main content */}
       <div className="flex flex-1 overflow-hidden">
-        {/* History Panel */}
+        {/* History Panel - 20% */}
         <div
           className={`w-full border-r bg-gray-50 lg:block lg:w-[20%] ${
             activeTab === "history" ? "block" : "hidden"
@@ -213,9 +181,9 @@ export default function Home() {
           />
         </div>
 
-        {/* Editor Panel */}
+        {/* Editor Panel - 50% */}
         <div
-          className={`w-full lg:block lg:w-[45%] ${
+          className={`w-full lg:block lg:w-[50%] ${
             activeTab === "editor" ? "block" : "hidden"
           }`}
         >
@@ -223,21 +191,19 @@ export default function Home() {
             articleId={selectedId}
             title={title}
             body={body}
-            status={status}
-            noteUrl={noteUrl}
             onTitleChange={setTitle}
             onBodyChange={setBody}
             onSave={handleSave}
-            onPublish={handlePublish}
             onDownload={handleDownload}
+            onCopy={handleCopy}
           />
         </div>
 
-        {/* Chat Panel */}
+        {/* Chat Panel - 30% (desktop) or Terminal Panel (mobile) */}
         <div
-          className={`w-full border-l lg:block lg:w-[35%] ${
+          className={`w-full border-l lg:block lg:w-[30%] ${
             activeTab === "chat" ? "block" : "hidden"
-          }`}
+          } ${activeTab === "terminal" ? "hidden lg:block" : ""}`}
         >
           <ChatPanel
             key={selectedId ?? "none"}
@@ -246,6 +212,15 @@ export default function Home() {
             onArticleGenerated={handleArticleGenerated}
             initialMessages={chatMessages}
           />
+        </div>
+
+        {/* Terminal Panel - mobile only tab */}
+        <div
+          className={`w-full border-l lg:hidden ${
+            activeTab === "terminal" ? "block" : "hidden"
+          }`}
+        >
+          <TerminalPanel />
         </div>
       </div>
 

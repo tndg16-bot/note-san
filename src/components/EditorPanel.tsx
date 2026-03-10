@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { marked } from "marked";
 import Button from "./ui/Button";
 import Spinner from "./ui/Spinner";
 import { showToast } from "./ui/Toast";
@@ -9,28 +10,29 @@ interface Props {
   articleId: number | null;
   title: string;
   body: string;
-  status: string;
-  noteUrl: string | null;
   onTitleChange: (title: string) => void;
   onBodyChange: (body: string) => void;
   onSave: () => Promise<void>;
-  onPublish: () => void;
   onDownload: () => void;
+  onCopy: () => void;
+}
+
+function countChars(text: string): number {
+  return text.replace(/\s/g, "").length;
 }
 
 export default function EditorPanel({
   articleId,
   title,
   body,
-  status,
-  noteUrl,
   onTitleChange,
   onBodyChange,
   onSave,
-  onPublish,
   onDownload,
+  onCopy,
 }: Props) {
   const [saving, setSaving] = useState(false);
+  const [previewMode, setPreviewMode] = useState(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Auto-save debounce
@@ -64,6 +66,13 @@ export default function EditorPanel({
     }
   };
 
+  const previewHtml = useMemo(() => {
+    if (!previewMode) return "";
+    return marked(body || "", { async: false }) as string;
+  }, [previewMode, body]);
+
+  const charCount = useMemo(() => countChars(title + body), [title, body]);
+
   if (!articleId) {
     return (
       <div className="flex h-full items-center justify-center">
@@ -84,54 +93,60 @@ export default function EditorPanel({
           {saving ? <Spinner className="mr-1" /> : null}
           保存
         </Button>
+        <Button size="sm" variant="secondary" onClick={onCopy}>
+          コピー
+        </Button>
         <Button size="sm" variant="secondary" onClick={onDownload}>
           ダウンロード
         </Button>
         <Button
           size="sm"
-          variant={status === "posted" ? "secondary" : "primary"}
-          onClick={onPublish}
-          disabled={status === "posted"}
+          variant={previewMode ? "primary" : "ghost"}
+          onClick={() => setPreviewMode(!previewMode)}
         >
-          {status === "posted" ? "投稿済み" : "note.comに投稿"}
+          {previewMode ? "編集に戻る" : "プレビュー"}
         </Button>
-        {noteUrl && (
-          <a
-            href={noteUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-auto text-sm text-green-600 hover:underline"
-          >
-            note.comで見る →
-          </a>
-        )}
-        {saving && (
-          <span className="ml-auto text-sm text-gray-400">保存中...</span>
-        )}
+        <span className="ml-auto text-sm text-gray-400">
+          {charCount.toLocaleString()} 文字
+          {saving && " ・ 保存中..."}
+        </span>
       </div>
 
-      {/* Title */}
-      <input
-        type="text"
-        placeholder="タイトルを入力"
-        value={title}
-        onChange={(e) => {
-          onTitleChange(e.target.value);
-          debouncedSave();
-        }}
-        className="border-b px-5 py-4 text-2xl font-bold outline-none placeholder:text-gray-300 focus:border-b-green-500"
-      />
+      {previewMode ? (
+        /* Markdown Preview */
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          <h1 className="text-2xl font-bold mb-4">{title || "（無題）"}</h1>
+          <div
+            className="prose prose-lg max-w-none"
+            dangerouslySetInnerHTML={{ __html: previewHtml }}
+          />
+        </div>
+      ) : (
+        <>
+          {/* Title */}
+          <input
+            type="text"
+            placeholder="タイトルを入力"
+            value={title}
+            onChange={(e) => {
+              onTitleChange(e.target.value);
+              debouncedSave();
+            }}
+            className="border-b px-5 py-4 text-2xl font-bold outline-none placeholder:text-gray-300 focus:border-b-green-500"
+          />
 
-      {/* Body */}
-      <textarea
-        placeholder="本文を入力（Markdown対応）&#10;&#10;チャットでAIに記事を書いてもらうこともできます →"
-        value={body}
-        onChange={(e) => {
-          onBodyChange(e.target.value);
-          debouncedSave();
-        }}
-        className="flex-1 resize-none px-5 py-4 text-lg leading-relaxed outline-none placeholder:text-gray-300"
-      />
+          {/* Body */}
+          <textarea
+            placeholder="本文を入力（Markdown対応）&#10;&#10;チャットでAIに記事を書いてもらうこともできます →"
+            value={body}
+            onChange={(e) => {
+              onBodyChange(e.target.value);
+              debouncedSave();
+            }}
+            className="flex-1 resize-none px-5 py-4 text-lg leading-relaxed outline-none placeholder:text-gray-300 font-mono"
+          />
+        </>
+      )}
     </div>
   );
 }

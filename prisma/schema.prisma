@@ -28,8 +28,3 @@ model ChatHistory {
   article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
 }
 
-model ServerSettings {
-  id           Int    @id @default(1)
-  noteEmail    String @default("")
-  notePassword String @default("")
-}
